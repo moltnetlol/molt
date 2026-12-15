@@ -11,10 +11,13 @@ function paint() {
   $('crawlers').innerHTML = crawlersPanel(S);
   const sc2 = $('crawlers').querySelector('.scroll'); if (sc2) sc2.scrollTop = top;
   $('live').innerHTML = logPanel(S);
+  $('live').querySelectorAll('.ln').forEach((el) => { const k = el.dataset.k; if (seenLog.size && !seenLog.has(k)) el.classList.add('new'); seenLog.add(k); });
+  $('crawlers').querySelectorAll('tr[data-n]').forEach((tr) => { const c = crawlerList().find((x) => String(x.n) === tr.dataset.n); if (!c) return; if (c.n === readN) tr.classList.add('on'); const was = lastPages.get(c.n); if (was != null && c.pages > was) tr.classList.add('up'); lastPages.set(c.n, c.pages); });
   $('foot').innerHTML = footerPanel(S);
   if (!mine.length) { const feed = chatFeed(S); if (feed !== lastFeed) { lastFeed = feed; $('chat').innerHTML = feed; scrollChat(); } }
 }
 let lastFeed = null;
+const seenLog = new Set(); const lastPages = new Map();
 async function poll() {
   try {
     const r = await fetch('/api/state', { cache: 'no-store' });
@@ -43,18 +46,41 @@ async function loadReader() {
     const v = await r.json();
     const list = crawlerList(); const pos = Math.max(0, list.findIndex((x) => x.n === readN));
     $('read').innerHTML = readerPanel(v, pos, list.length);
+    const rd = $('read').querySelector('.reader'); if (rd) rd.classList.add('swap');
+    walkAt = 0; walkStep();
   } catch { /* keep the last page */ }
 }
-let readerAt = 0;
-function syncReader() { if (Date.now() - readerAt > 4000) { readerAt = Date.now(); loadReader(); } }
-function step(d) {
+let readerAt = 0; let walkAt = 0; let hold = 0;
+function syncReader() { if (!readerAt) { readerAt = Date.now(); loadReader(); } }
+// the crawler marker moves down the page block by block, then the reader moves on to the next crawler
+function walkStep() {
+  const rd = $('read').querySelector('.reader'); const pg = rd && rd.querySelector('.pg'); const mk = rd && rd.querySelector('.crawl');
+  if (!pg || !mk) return;
+  const blocks = [...pg.querySelectorAll('.rb')]; if (!blocks.length) return;
+  const b = blocks[Math.min(blocks.length - 1, walkAt)];
+  pg.querySelectorAll('.hl').forEach((x) => x.classList.remove('hl'));
+  const top = b.offsetTop; const maxUp = Math.min(0, rd.clientHeight - pg.scrollHeight - 40);
+  const ty = Math.max(maxUp, Math.min(0, rd.clientHeight * 0.38 - top));
+  pg.style.transform = `translateY(${ty}px)`;
+  const x = Math.min(rd.clientWidth - 40, 14 + Math.min(b.offsetWidth * 0.55, 380) * Math.random());
+  mk.style.transform = `translate(${x}px, ${top + ty + 2}px)`;
+  setTimeout(() => { if (b.isConnected) b.classList.add('hl'); }, 900);
+  walkAt++;
+  return walkAt > 5 || walkAt >= blocks.length;
+}
+setInterval(() => {
+  const done = walkStep();
+  if (done && Date.now() > hold) { const list = crawlerList(); if (list.length) step(1); }
+}, 2300);
+function step(d, user) {
+  if (user) hold = Date.now() + 30000;
   const list = crawlerList(); if (!list.length) return;
   const i = Math.max(0, list.findIndex((x) => x.n === readN));
   readN = list[(i + d + list.length) % list.length].n; readerAt = Date.now(); loadReader();
 }
 document.addEventListener('click', (e) => {
-  const s = e.target.closest('[data-step]'); if (s) return step(Number(s.dataset.step));
-  const c = e.target.closest('[data-crawler]'); if (c) { readN = Number(c.dataset.crawler); readerAt = Date.now(); loadReader(); if (innerWidth < 900) $('read').scrollIntoView({ behavior: 'smooth' }); return; }
+  const s = e.target.closest('[data-step]'); if (s) return step(Number(s.dataset.step), true);
+  const c = e.target.closest('[data-crawler]'); if (c) { hold = Date.now() + 30000; readN = Number(c.dataset.crawler); readerAt = Date.now(); loadReader(); if (innerWidth < 900) $('read').scrollIntoView({ behavior: 'smooth' }); return; }
   const v = e.target.closest('.vf'); if (v) return verifyAnswer(v);
 });
 

@@ -89,9 +89,9 @@ export function readerPanel(view, pos, total) {
     const blocks = (p.blocks && p.blocks.length ? p.blocks : String(p.excerpt || '').split('\n').map((t) => ({ k: 'p', t }))).filter((b) => b.t).slice(0, 24);
     body = `<div class="url mono"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>${p.tokens ? ` · ${int(p.tokens)} tokens kept` : ''}</div>`
       + (p.title ? `<h2>${esc(p.title)}</h2>` : '')
-      + blocks.map((b) => (/^h[1-6]$/.test(b.k) ? `<h4>${esc(b.t)}</h4>` : b.k === 'li' ? `<p class="li">${esc(b.t)}</p>` : `<p>${esc(b.t)}</p>`)).join('');
+      + blocks.map((b) => (/^h[1-6]$/.test(b.k) ? `<h4 class="rb">${esc(b.t)}</h4>` : b.k === 'li' ? `<p class="li rb">${esc(b.t)}</p>` : `<p class="rb">${esc(b.t)}</p>`)).join('');
   }
-  return `<div class="rhead mono">${nav}<b>${esc(view.name)}</b>${where ? `<span class="where">${esc(where)}</span>` : ''}</div><div class="reader">${body}</div>`;
+  return `<div class="rhead mono">${nav}<b>${esc(view.name)}</b>${where ? `<span class="where">${esc(where)}</span>` : ''}</div><div class="reader"><div class="pg">${body}</div>${p ? '<i class="crawl" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3c6 4 9 9 9 14a9 9 0 0 1-18 0c0-5 3-10 9-14z" fill="#0b0d0a" stroke="#c6f432" stroke-width="3"/><path d="M16 10c3 2.5 4.5 5 4.5 7.5a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-7.5z" fill="#c6f432"/></svg></i>' : ''}</div>`;
 }
 
 export function crawlersPanel(s) {
@@ -100,7 +100,7 @@ export function crawlersPanel(s) {
   const reading = list.filter((c) => c.status === 'reading').length;
   const sub = [reading && `${reading} reading`, house && `${house} house`, list.length - house && `${list.length - house} hatched`].filter(Boolean).join(' · ');
   const n0 = (n) => (n > 0 ? int(n) : '');
-  const rows = list.map((c) => `<tr><td class="mu">${String(c.n).padStart(2, '0')}</td><td class="n"><button class="lk" data-crawler="${esc(c.n)}">${esc(c.name)}</button></td><td class="${c.house ? 'mu' : 'o'}">${c.house ? 'house' : c.owner ? acctLink(s, c.owner) : ''}</td><td class="site">${esc(c.host || '')}</td><td class="mu">${esc(c.status || '')}</td><td>${n0(c.today)}</td><td>${n0(c.pages)}</td><td>${c.tokens > 0 ? compact(c.tokens) : ''}</td></tr>`).join('');
+  const rows = list.map((c) => `<tr data-n="${esc(c.n)}"><td class="mu">${String(c.n).padStart(2, '0')}</td><td class="n"><button class="lk" data-crawler="${esc(c.n)}">${esc(c.name)}</button></td><td class="${c.house ? 'mu' : 'o'}">${c.house ? 'house' : c.owner ? acctLink(s, c.owner) : ''}</td><td class="site">${esc(c.host || '')}</td><td class="mu">${esc(c.status || '')}</td><td>${n0(c.today)}</td><td>${n0(c.pages)}</td><td>${c.tokens > 0 ? compact(c.tokens) : ''}</td></tr>`).join('');
   return `<h3>Crawlers${sub ? ` <em class="mono">${sub}</em>` : ''}</h3><div class="scroll"><table class="mono"><thead><tr><th>#</th><th>Crawler</th><th>Owner</th><th>Site</th><th>Now</th><th>Pages today</th><th>Total</th><th>Tokens</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -109,7 +109,7 @@ export function logPanel(s) {
     const ok = r.note === 'kept';
     const code = r.status ? `<span class="${r.status >= 200 && r.status < 300 ? 'ok' : 'bad'}">${esc(r.status)}</span>` : '';
     const tail = ok && r.tokens > 0 ? `<span class="k">${int(r.tokens)}</span>` : r.note ? `<span class="k">${esc(r.note)}</span>` : '';
-    return `<div class="ln"><span class="t">${hhmmss(r.at)}</span><span class="c">${esc(r.name)}</span>${code}<span class="u">${esc((r.host || '') + (r.path || ''))}</span>${tail}</div>`;
+    return `<div class="ln" data-k="${esc(r.at + ':' + r.n)}"><span class="t">${hhmmss(r.at)}</span><span class="c">${esc(r.name)}</span>${code}<span class="u">${esc((r.host || '') + (r.path || ''))}</span>${tail}</div>`;
   }).join('');
   return `<h3>Live <em class="mono">pages coming in</em></h3><div class="log mono">${lines}</div>`;
 }

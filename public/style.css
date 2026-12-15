@@ -116,3 +116,17 @@ footer b{color:var(--t);font-weight:500}
  footer{flex-wrap:wrap;gap:6px 14px;padding:10px 14px;white-space:normal}
  footer .sp{display:none}
 }
+
+.reader .pg{transition:transform 1.1s cubic-bezier(.4,0,.2,1);will-change:transform}
+.reader .rb{transition:background-color .6s,box-shadow .6s;border-radius:4px}
+.reader .rb.hl{background:#e3f5a3;box-shadow:0 0 0 6px #e3f5a3}
+.reader .crawl{position:absolute;left:0;top:0;width:22px;height:22px;z-index:2;transition:transform 1.1s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));pointer-events:none}
+.reader .crawl svg{width:100%;height:100%;display:block}
+.reader.swap{animation:swap .45s ease}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.log .ln.new{animation:lnin .7s ease}
+@keyframes lnin{from{opacity:0;transform:translateY(-6px);background:rgba(198,244,50,.18)}to{opacity:1;transform:none;background:transparent}}
+tr.on td{background:rgba(198,244,50,.07)}
+tr.up td{animation:up 1.2s ease}
+@keyframes up{from{background:rgba(198,244,50,.16)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.reader .pg,.reader .crawl{transition:none}.log .ln.new,tr.up td,.reader.swap{animation:none}}
