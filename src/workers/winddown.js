@@ -60,10 +60,20 @@ export async function windDown({ connection, c, wallets, to, log }) {
   }
 
   for (const [role, kp] of [['uploader', up], ['jar', wallets.jar]]) {
-    const bal = await connection.getBalance(kp.publicKey, 'confirmed');
-    if (bal <= FEE) { log(`Wind down: ${role} wallet is empty`); continue; }
-    const sig = await send(connection, kp, [SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: dest, lamports: bal - FEE })]);
-    log(`Wind down: sent ${((bal - FEE) / 1e9).toFixed(6)} SOL from ${role} wallet to ${dest.toBase58()} (${sig})`);
+    // a node can still show the balance from before the closes, so read it fresh and retry
+    for (let tries = 1; ; tries++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const bal = await connection.getBalance(kp.publicKey, 'finalized');
+      if (bal <= FEE) { log(`Wind down: ${role} wallet is empty`); break; }
+      try {
+        const sig = await send(connection, kp, [SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: dest, lamports: bal - FEE })]);
+        log(`Wind down: sent ${((bal - FEE) / 1e9).toFixed(6)} SOL from ${role} wallet to ${dest.toBase58()} (${sig})`);
+        break;
+      } catch (e) {
+        if (tries >= 10) throw e;
+        log(`Wind down: ${role} send try ${tries} failed (${e.message}), trying again`);
+      }
+    }
   }
   log('Wind down: done');
 }
