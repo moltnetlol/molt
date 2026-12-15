@@ -58,7 +58,7 @@ export function modelPanel(s) {
   if (m?.manifestAddress) {
     out.push(`<h3 class="gap">Weights on Solana <em class="mono">${bytesText(m.bytes)}</em></h3>`);
     out.push(cells(72, 1));
-    (m.accounts || []).forEach((a, i) => out.push(`<div class="acct mono"><span>weights ${i}</span>${acctLink(s, a.address)}</div>`));
+    (m.accounts || []).forEach((a, i, all) => { const addr = typeof a === 'string' ? a : a.address; const size = all.length === 1 && m.bytes ? ` · ${(m.bytes / 1048576).toFixed(2)} MB` : ''; out.push(`<div class="acct mono"><span>weights${all.length > 1 ? ' ' + (i + 1) : ''}${size}</span>${acctLink(s, addr)}</div>`); });
     out.push(`<div class="acct mono"><span>manifest</span>${acctLink(s, m.manifestAddress)}</div>`);
     if (m.sha256) out.push(`<div class="acct mono"><span>sha256</span>${acctLink(s, m.manifestAddress, m.sha256.slice(0, 6) + '...' + m.sha256.slice(-4))}</div>`);
   } else if (up && up.progressPct > 0) {
