@@ -75,7 +75,12 @@ async function putRecord(connection, payer, seed, data, opts, progress) {
     await sendTx(connection, payer, [
       SystemProgram.createAccountWithSeed({ fromPubkey: payer.publicKey, newAccountPubkey: addr, basePubkey: payer.publicKey, seed, lamports, space, programId: RECORD_PROGRAM_ID }),
       ixInitialize(addr, payer.publicKey)], { ...opts, computeUnits: 50000 });
-    info = await connection.getAccountInfo(addr, 'confirmed');
+    // a fresh account can take a moment to show up on every RPC node
+    for (let i = 0; i < 30 && !info; i++) {
+      info = await connection.getAccountInfo(addr, 'confirmed');
+      if (!info) await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (!info) throw new Error(`${addr} was created but is not visible yet; it will resume on the next try`);
   }
   if (!info.owner.equals(RECORD_PROGRAM_ID)) throw new Error(`${addr} not owned by record program`);
   if (info.data.length !== RECORD_HEADER + data.length) throw new Error(`${addr} has unexpected size ${info.data.length}`);
