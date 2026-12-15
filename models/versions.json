@@ -1,0 +1,20 @@
+[
+  {
+    "version": 1,
+    "file": "molt-v1.ocm",
+    "params": 1066112,
+    "dim": 128,
+    "layers": 4,
+    "heads": 4,
+    "hidden": 352,
+    "vocab": 2048,
+    "seqLen": 256,
+    "tokensTrained": 23379968,
+    "datasetTokens": 13273927,
+    "pages": 4938,
+    "valLoss": 3.1366,
+    "sha256": "fa5d2890149a68b741c45699e2b5a175d290107449372a3d081b7e04e580dc18",
+    "bytes": 1263782,
+    "trainedAt": "2026-12-15T02:24:03.221Z"
+  }
+]

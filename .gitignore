@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+models/*.bin
+models/level*.ocm
+*.log
+_to_delete/
+test/model/.ledger/
+test/model/fixtures/test-payer.json
+test/model/fixtures/upload-state-*.json
+data/
+__pycache__/
+*.pyc
