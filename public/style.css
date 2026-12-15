@@ -130,3 +130,10 @@ tr.on td{background:rgba(198,244,50,.07)}
 tr.up td{animation:up 1.2s ease}
 @keyframes up{from{background:rgba(198,244,50,.16)}to{background:transparent}}
 @media (prefers-reduced-motion:reduce){.reader .pg,.reader .crawl{transition:none}.log .ln.new,tr.up td,.reader.swap{animation:none}}
+
+.wls{display:flex;flex-direction:column;gap:8px;margin-top:14px;min-width:280px}
+.wls .wl{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:14px;text-decoration:none}
+.wls .wl em{font-style:normal;color:var(--m);font-size:12px}
+.wls .wl:not(.ghost) em{color:var(--a)}
+.mh{display:flex;justify-content:space-between;align-items:center}
+.mh .x{background:none;border:0;color:var(--m);font-size:22px;cursor:pointer}

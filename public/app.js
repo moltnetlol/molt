@@ -111,10 +111,35 @@ async function waitConfirmed(sig, ms = 90_000) {
 
 /* ---------- wallet ---------- */
 let wallet = null; let token = null; let walletAddr = null;
-function provider() { return window.phantom?.solana || window.solana || window.solflare || null; }
+const WALLETS = [
+  { id: 'phantom', name: 'Phantom', get: () => window.phantom?.solana, site: 'https://phantom.app/', open: (u) => `https://phantom.app/ul/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}` },
+  { id: 'solflare', name: 'Solflare', get: () => window.solflare, site: 'https://solflare.com/', open: (u) => `https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}` },
+  { id: 'backpack', name: 'Backpack', get: () => window.backpack, site: 'https://backpack.app/' },
+];
+let picked = null;
+function provider() { return picked || null; }
+const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function pickWallet() {
+  return new Promise((resolve, reject) => {
+    const rows = WALLETS.map((w) => {
+      const p = w.get();
+      if (p) return `<button class="btn wl" data-w="${w.id}">${w.name}<em>detected</em></button>`;
+      const href = mobile() && w.open ? w.open(location.href) : w.site;
+      return `<a class="btn wl ghost" href="${href}" target="_blank" rel="noopener">${w.name}<em>${mobile() && w.open ? 'open in app' : 'install'}</em></a>`;
+    }).join('');
+    $('box').innerHTML = `<div class="mh"><b>Connect a wallet</b><button class="x" data-close aria-label="Close">&times;</button></div><div class="wls">${rows}</div>`;
+    $('modal').hidden = false;
+    const onClick = (e) => {
+      const b = e.target.closest('[data-w]');
+      if (b) { $('box').removeEventListener('click', onClick); closeModal(); resolve(WALLETS.find((w) => w.id === b.dataset.w).get()); return; }
+      if (e.target.closest('[data-close]')) { $('box').removeEventListener('click', onClick); closeModal(); reject(new Error('')); }
+    };
+    $('box').addEventListener('click', onClick);
+  });
+}
 async function connect() {
-  const p = provider();
-  if (!p) { window.open('https://phantom.app/', '_blank', 'noopener'); throw new Error('Open this page in a Solana wallet like Phantom or Solflare'); }
+  const p = picked || await pickWallet();
+  picked = p;
   const res = await p.connect();
   const pk = (res && res.publicKey) || p.publicKey;
   walletAddr = pk.toString(); wallet = p;
@@ -132,7 +157,7 @@ async function connect() {
   $('connect').textContent = walletAddr.slice(0, 4) + '...' + walletAddr.slice(-4);
   return walletAddr;
 }
-$('connect').addEventListener('click', () => connect().catch((e) => sayError(e.message)));
+$('connect').addEventListener('click', () => connect().catch((e) => { picked = null; if (e.message) sayError(e.message); }));
 async function post(url, body, auth) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth && token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
   let j = {}; try { j = await r.json(); } catch { /* empty */ }
