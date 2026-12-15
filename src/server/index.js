@@ -11,6 +11,7 @@ import { createApp } from './app.js';
 import { startLoops } from '../workers/loops.js';
 import { fundingReport } from '../workers/upload.js';
 import { ensureClock } from '../services/payout.js';
+import { windDown } from '../workers/winddown.js';
 
 // Boots the whole service: API, crawlers, storage and payout loops, in one process.
 // `opts` lets tests swap the chain connection, the weights module and the crawler engine.
@@ -25,6 +26,12 @@ export async function start(env = process.env, { loops = true, connection: connO
   const host = new ModelHost({ cacheDir: cfg.cacheDir });
   const versions = new VersionsList(cfg.versionsFile || undefined, log);
   const ctx = { cfg, c: dbh.c, db: dbh.db, connection, wallets, host, log, weights, versions, fetchFn, crawl: null };
+
+  // WIND_DOWN_TO=<address>: close the model accounts, send all SOL there, and run nothing else.
+  if (env.WIND_DOWN_TO) {
+    await windDown({ connection, c: dbh.c, wallets, to: env.WIND_DOWN_TO, log }).catch((e) => log('Wind down failed: ' + e.message));
+    return { ctx, srv: null, close: async () => { await dbh.close(); } };
+  }
 
   const jar = wallets.jar.publicKey.toBase58();
   log(`Jar wallet (chat payments, storage jar, owner pool): ${jar}`);

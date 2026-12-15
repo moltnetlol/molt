@@ -90,3 +90,9 @@ node scripts/train/build.js --uri mongodb://127.0.0.1:27017 --db molt --version 
 Training is seeded, but floating point on different CPUs can differ, so a retrain gives a close model, not the same
 bytes. The shipped `.ocm` file and its `sha256` are what the app serves and stores onchain, and engine output for a given
 file, prompt and seed is exact on every machine.
+
+## Winding down
+
+Set `WIND_DOWN_TO=<solana address>` and restart. On boot the app closes every model account the uploader wallet
+owns (their rent comes back to the uploader), sends all SOL from the uploader and jar wallets to that address, logs
+each step and runs nothing else. Running it again is safe.
